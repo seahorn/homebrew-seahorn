@@ -9,17 +9,16 @@ class SeaMlir < Formula
   # Release: the tag's tarball and its sha256. docker/release.py --homebrew
   # replaces url, sha256 and version with a local `git archive` tarball
   # (packaging/homebrew/README.md).
-  url "https://github.com/seahorn/sea-mlir/archive/refs/tags/v0.7.1.tar.gz"
-  sha256 "d562abaad5d868ff3269e5f4a0277835a0aa0bbce187225c2df08662e908e05e"
+  url "https://github.com/seahorn/sea-mlir/archive/refs/tags/v0.9.0.tar.gz"
+  sha256 "38fad9b8dcaaf95d788715b1f8163f96e9c66de055d5e3a244439b5dc1a7bb62"
   license all_of: [
     { "Apache-2.0" => { with: "LLVM-exception" } },
     "MIT",
   ]
 
   bottle do
-    root_url "https://github.com/seahorn/homebrew-seahorn/releases/download/sea-mlir-0.7.1"
-    sha256 cellar: :any, arm64_tahoe:  "d90f4e9c63ffda56b89af97fbcb34aff763872775eedb2bb5bdbaf9f8015dbf4"
-    sha256 cellar: :any, x86_64_linux: "a274ffe72c74c2676a3cca61172de624cef3b45c51c5cc1384960fc0f69f7f3c"
+    root_url "https://github.com/seahorn/homebrew-seahorn/releases/download/sea-mlir-0.9.0"
+    sha256 cellar: :any, x86_64_linux: "ed5a4ce96061ea0ec28df7d0583d20891496f614f7ca4a73cddd12724a7acf3d"
   end
 
   # Yices: `autoconf` generates its configure (on macOS too: superenv's
@@ -41,22 +40,23 @@ class SeaMlir < Formula
     depends_on "llvm@18" => :build
   end
 
-  # z3 master bbd46c9 (reports 5.4.2): Z3_REVISION
+  # z3 5.5.0 (tag z3-5.5.0, commit a73b5d7): Z3_REVISION
   resource "z3" do
-    url "https://github.com/Z3Prover/z3/archive/bbd46c9ebdd5955333682fe9f3cefc2b7c883e9c.tar.gz"
-    sha256 "cff07556c6b7c33478c60044fc41308923b873dca24b3eccc34a9bfb5d4b9d48"
+    url "https://github.com/Z3Prover/z3/archive/a73b5d76aeb833b3e5a7cc4be0d5d4a300994b6c.tar.gz"
+    sha256 "45f37483056a82aa2067b50d930879cc44a924980eab6fa975b061823f6f54aa"
   end
 
-  # Bitwuzla 0.9.1: BITWUZLA_TAG; CaDiCaL and SymFPU at the revisions of its
-  # subprojects/*.wrap
+  # Bitwuzla 0.11.1: BITWUZLA_TAG; CaDiCaL and SymFPU at the revisions of its
+  # subprojects/*.wrap (each wrap also names two patches, in the Bitwuzla
+  # source)
   resource "bitwuzla" do
-    url "https://github.com/bitwuzla/bitwuzla/archive/refs/tags/0.9.1.tar.gz"
-    sha256 "42707f38900a20bb18108e426ba667560d1fd2ccce0d4f75aa60439b546488b4"
+    url "https://github.com/bitwuzla/bitwuzla/archive/refs/tags/0.11.1.tar.gz"
+    sha256 "592d0b33ac73f817df6a394b00d3483a2d3424f86527dc0caed5b7f5c23578fb"
   end
 
   resource "cadical" do
-    url "https://github.com/arminbiere/cadical/archive/refs/tags/rel-2.1.2.tar.gz"
-    sha256 "292c2bb8d712d6d05fce3d3df63b922b8fa45e03974a79f7bae5bf68c284f131"
+    url "https://github.com/arminbiere/cadical/archive/refs/tags/rel-3.0.1.tar.gz"
+    sha256 "0a8ea563b5a25f5aa064634814edab45cc0e45111ea0f5d412a565f806fd7e11"
   end
 
   resource "symfpu" do
@@ -128,17 +128,25 @@ class SeaMlir < Formula
 
     resource("bitwuzla").stage do
       # the wraps' sources, offline: CaDiCaL from the package cache (meson
-      # checks its hash), SymFPU (a git wrap) unpacked with its overlay
+      # checks its hash and applies the wrap's patches), SymFPU (a git wrap)
+      # unpacked with its overlay and the wrap's patches (meson applies
+      # neither to a directory that exists)
       mkdir_p "subprojects/packagecache"
       # (the download Homebrew fetched and verified before the build: a
       # fetch here takes a lock in HOMEBREW_PREFIX, which the macOS build
       # sandbox denies)
-      cp resource("cadical").cached_download, "subprojects/packagecache/cadical-2.1.2.tar.gz"
+      cp resource("cadical").cached_download, "subprojects/packagecache/cadical-3.0.1.tar.gz"
       resource("symfpu").stage(Pathname.pwd/"subprojects/symfpu")
       cp_r "subprojects/packagefiles/symfpu/.", "subprojects/symfpu"
+      wrap = File.read("subprojects/symfpu.wrap")
+      wrap[/^diff_files *=(.*?)(?=^\S|^$)/m, 1].split(",").map(&:strip).each do |patch|
+        system "patch", "-p1", "-d", "subprojects/symfpu", "-i", "../packagefiles/#{patch}"
+      end
+      # mimalloc (the Bitwuzla binary's allocator on Linux release builds)
+      # is off: only the library is used
       system "meson", "setup", "build", "--prefix=#{solvers}", "--libdir=#{solvers}/lib",
              "--buildtype=release", "--wrap-mode=nodownload", "-Ddefault_library=shared",
-             "-Dtesting=disabled", "-Dunit_testing=disabled"
+             "-Dtesting=disabled", "-Dunit_testing=disabled", "-Dmimalloc=disabled"
       system "meson", "compile", "-C", "build", "-j", ENV.make_jobs.to_s
       system "meson", "install", "-C", "build"
       notices.install "COPYING" => "Bitwuzla-COPYING.txt"
@@ -210,9 +218,9 @@ class SeaMlir < Formula
   test do
     version_text = shell_output("#{bin}/sea-vc --version")
     assert_match "sea-mlir", version_text
-    assert_match(/^ *z3 5\.4\.2/, version_text)
+    assert_match(/^ *z3 5\.5\.0/, version_text)
     assert_match(/^ *yices 2\.8\.0$/, version_text)
-    assert_match(/^ *bitwuzla 0\.9\.1$/, version_text)
+    assert_match(/^ *bitwuzla 0\.11\.1$/, version_text)
     # docker/smoke/sat.mlir and unsat.mlir
     (testpath/"sat.mlir").write <<~MLIR
       sea.program @sat {
