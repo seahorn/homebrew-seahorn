@@ -95,6 +95,17 @@ class SeaMlir < Formula
 
   def install
     use_clang18
+    # 0.9.1 only (fixed on sea-mlir main): three check-sea tests use what
+    # only Linux has: RLIMIT_AS, GNU `sed -i`, `\x` escapes in printf
+    if OS.mac?
+      inreplace "test/Expr/Inputs/limit.py",
+                "resource.setrlimit(resource.RLIMIT_AS, (mib << 20, mib << 20))\n",
+                "if sys.platform != \"darwin\":\n    " \
+                "resource.setrlimit(resource.RLIMIT_AS, (mib << 20, mib << 20))\n"
+      inreplace "test/Expr/arena-check-solveeqs.test", "RUN: sed -i 's/", "RUN: sed -i.orig 's/"
+      # (gsub replacement: a backslash is written as four)
+      inreplace "test/Tools/sea-terms.test", 'bv8 "\xc3\xa9"', 'bv8 "\\\\303\\\\251"'
+    end
     # Boost headers: lib/Support includes them without find_package (the
     # Docker builds have them in /usr/include)
     ENV.append "CXXFLAGS", "-isystem #{formula_opt_include("boost")}"
