@@ -9,17 +9,17 @@ class SeaMlir < Formula
   # Release: the tag's tarball and its sha256. docker/release.py --homebrew
   # replaces url, sha256 and version with a local `git archive` tarball
   # (packaging/homebrew/README.md).
-  url "https://github.com/seahorn/sea-mlir/archive/refs/tags/v0.9.0.tar.gz"
-  sha256 "38fad9b8dcaaf95d788715b1f8163f96e9c66de055d5e3a244439b5dc1a7bb62"
+  url "https://github.com/seahorn/sea-mlir/archive/refs/tags/v0.9.1.tar.gz"
+  sha256 "5682f3fbac5223e0bec8800b0edb3b1942637204c941119a716f1af3dd65ec73"
   license all_of: [
     { "Apache-2.0" => { with: "LLVM-exception" } },
     "MIT",
   ]
 
   bottle do
-    root_url "https://github.com/seahorn/homebrew-seahorn/releases/download/sea-mlir-0.9.0"
-    sha256 cellar: :any, arm64_tahoe:  "604765ca96a50f3e1fd24a5a7dc09644aea5bb4df12bff9269734b3c1cbf55a5"
-    sha256 cellar: :any, x86_64_linux: "ed5a4ce96061ea0ec28df7d0583d20891496f614f7ca4a73cddd12724a7acf3d"
+    root_url "https://github.com/seahorn/homebrew-seahorn/releases/download/sea-mlir-0.9.1"
+    sha256 cellar: :any, arm64_tahoe:  "b92f2fb9b1ae5bf8cfc7467b731faf1718894a7fcbbc61efdf3044731b623086"
+    sha256 cellar: :any, x86_64_linux: "c524fafde4ca4617c8bcdc58c35313caddeacf74c1e18f5cbc78e0325b5ab732"
   end
 
   # Yices: `autoconf` generates its configure (on macOS too: superenv's
@@ -96,6 +96,17 @@ class SeaMlir < Formula
 
   def install
     use_clang18
+    # 0.9.1 only (fixed on sea-mlir main): three check-sea tests use what
+    # only Linux has: RLIMIT_AS, GNU `sed -i`, `\x` escapes in printf
+    if OS.mac?
+      inreplace "test/Expr/Inputs/limit.py",
+                "resource.setrlimit(resource.RLIMIT_AS, (mib << 20, mib << 20))\n",
+                "if sys.platform != \"darwin\":\n    " \
+                "resource.setrlimit(resource.RLIMIT_AS, (mib << 20, mib << 20))\n"
+      inreplace "test/Expr/arena-check-solveeqs.test", "RUN: sed -i 's/", "RUN: sed -i.orig 's/"
+      # (gsub replacement: a backslash is written as four)
+      inreplace "test/Tools/sea-terms.test", 'bv8 "\xc3\xa9"', 'bv8 "\\\\303\\\\251"'
+    end
     # Boost headers: lib/Support includes them without find_package (the
     # Docker builds have them in /usr/include)
     ENV.append "CXXFLAGS", "-isystem #{formula_opt_include("boost")}"
