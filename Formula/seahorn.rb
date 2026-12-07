@@ -21,6 +21,11 @@ class Seahorn < Formula
     "NCSA",
   ]
 
+  bottle do
+    root_url "https://github.com/seahorn/homebrew-seahorn/releases/download/seahorn-18.0.0-dev.20261207"
+    sha256 cellar: :any, x86_64_linux: "52da948e210125d927c5293214e56c4baa03c30f1546ca9e1f03b6a331b3fa8b"
+  end
+
   depends_on "boost" => :build
   depends_on "cmake" => :build
   depends_on "ninja" => :build
