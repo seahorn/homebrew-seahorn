@@ -18,6 +18,7 @@ class SeaMlir < Formula
 
   bottle do
     root_url "https://github.com/seahorn/homebrew-seahorn/releases/download/sea-mlir-0.9.2"
+    sha256 cellar: :any, arm64_tahoe:  "0f48b7d19804a95279d7dfea3c8a2c95331c375e87864170438a8ac3e6828600"
     sha256 cellar: :any, x86_64_linux: "ac34720e794c0fc0934e38dfa65c2f459bdd5b7fccebde0931a3e13185add8f5"
   end
 
