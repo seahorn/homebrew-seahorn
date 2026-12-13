@@ -9,17 +9,16 @@ class SeaMlir < Formula
   # Release: the tag's tarball and its sha256. docker/release.py --homebrew
   # replaces url, sha256 and version with a local `git archive` tarball
   # (packaging/homebrew/README.md).
-  url "https://github.com/seahorn/sea-mlir/archive/refs/tags/v0.9.2.tar.gz"
-  sha256 "81e12cc29cd843ba1225aa53c2ecb498a3f6e01a5a43f509d04605fa8db8beac"
+  url "https://github.com/seahorn/sea-mlir/archive/refs/tags/v0.10.0.tar.gz"
+  sha256 "b0503f92d0c1e7f4058540f4a08edc547c0e6823687b75f14b62e9d5301bf4ef"
   license all_of: [
     { "Apache-2.0" => { with: "LLVM-exception" } },
     "MIT",
   ]
 
   bottle do
-    root_url "https://github.com/seahorn/homebrew-seahorn/releases/download/sea-mlir-0.9.2"
-    sha256 cellar: :any, arm64_tahoe:  "0f48b7d19804a95279d7dfea3c8a2c95331c375e87864170438a8ac3e6828600"
-    sha256 cellar: :any, x86_64_linux: "ac34720e794c0fc0934e38dfa65c2f459bdd5b7fccebde0931a3e13185add8f5"
+    root_url "https://github.com/seahorn/homebrew-seahorn/releases/download/sea-mlir-0.10.0"
+    sha256 cellar: :any, x86_64_linux: "03669f667de339f324816a368e7e0613c391ed7beda1d34a08031fc097fec4fa"
   end
 
   # Yices: `autoconf` generates its configure (on macOS too: superenv's
