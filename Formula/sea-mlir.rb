@@ -95,6 +95,16 @@ class SeaMlir < Formula
 
   def install
     use_clang18
+    # 0.12.0 only (fixed on sea-mlir main): check-sea on macOS. bench.py's
+    # killpg gets EPERM (not ESRCH) for a group of zombies; GNU-only `\|` in sed
+    if OS.mac?
+      inreplace "utils/bench.py",
+                "except ProcessLookupError:\n            pass\n        return True",
+                "except (ProcessLookupError, PermissionError):\n            pass\n        return True"
+      inreplace "test/VC/loop-rules-offset-source.test",
+                "-e '/%%h2 = \\|%%off2 = \\|%%q = \\|%%f2 = sea.memset %%f1/d'",
+                "-e '/%%h2 = /d' -e '/%%off2 = /d' -e '/%%q = /d' -e '/%%f2 = sea.memset %%f1/d'"
+    end
     # Boost headers: lib/Support includes them without find_package (the
     # Docker builds have them in /usr/include)
     ENV.append "CXXFLAGS", "-isystem #{formula_opt_include("boost")}"
