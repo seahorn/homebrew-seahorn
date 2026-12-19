@@ -9,16 +9,17 @@ class SeaMlir < Formula
   # Release: the tag's tarball and its sha256. docker/release.py --homebrew
   # replaces url, sha256 and version with a local `git archive` tarball
   # (packaging/homebrew/README.md).
-  url "https://github.com/seahorn/sea-mlir/archive/refs/tags/v0.11.1.tar.gz"
-  sha256 "598584d52b7c9f7a20c1f690234fd3f19388b72654b3236ba2948776b5fa9e45"
+  url "https://github.com/seahorn/sea-mlir/archive/refs/tags/v0.12.0.tar.gz"
+  sha256 "bd2af1c647f2fa129aa6c8490719d7d901ca2b5a0f24ae82bf88148e12d6ec46"
   license all_of: [
     { "Apache-2.0" => { with: "LLVM-exception" } },
     "MIT",
   ]
 
   bottle do
-    root_url "https://github.com/seahorn/homebrew-seahorn/releases/download/sea-mlir-0.11.1"
-    sha256 cellar: :any, x86_64_linux: "eb46f3cf83a6263d8cfca9d56dabb4e20d76fc047f02ab9baae048d8dc3a6faa"
+    root_url "https://github.com/seahorn/homebrew-seahorn/releases/download/sea-mlir-0.12.0"
+    sha256 cellar: :any, arm64_tahoe:  "640905be711260cfe2347f853d6a66791d192a1a5c34da88bfaac08d2f112685"
+    sha256 cellar: :any, x86_64_linux: "9efa187c51038c024aed8222cbc98be42a3560f492f0f97fe18fcee2af040ebd"
   end
 
   # Yices: `autoconf` generates its configure (on macOS too: superenv's
@@ -95,6 +96,16 @@ class SeaMlir < Formula
 
   def install
     use_clang18
+    # 0.12.0 only (fixed on sea-mlir main): check-sea on macOS. bench.py's
+    # killpg gets EPERM (not ESRCH) for a group of zombies; GNU-only `\|` in sed
+    if OS.mac?
+      inreplace "utils/bench.py",
+                "except ProcessLookupError:\n            pass\n        return True",
+                "except (ProcessLookupError, PermissionError):\n            pass\n        return True"
+      inreplace "test/VC/loop-rules-offset-source.test",
+                "-e '/%%h2 = \\|%%off2 = \\|%%q = \\|%%f2 = sea.memset %%f1/d'",
+                "-e '/%%h2 = /d' -e '/%%off2 = /d' -e '/%%q = /d' -e '/%%f2 = sea.memset %%f1/d'"
+    end
     # Boost headers: lib/Support includes them without find_package (the
     # Docker builds have them in /usr/include)
     ENV.append "CXXFLAGS", "-isystem #{formula_opt_include("boost")}"
