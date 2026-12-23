@@ -18,7 +18,8 @@ class SeaMlir < Formula
 
   bottle do
     root_url "https://github.com/seahorn/homebrew-seahorn/releases/download/sea-mlir-0.15.0"
-    sha256 cellar: :any, arm64_tahoe: "e20c44bcf232b01dade810d4c641e54fce46a0e1f05ee87ba09e17b11eb981dd"
+    sha256 cellar: :any, arm64_tahoe:  "e20c44bcf232b01dade810d4c641e54fce46a0e1f05ee87ba09e17b11eb981dd"
+    sha256 cellar: :any, x86_64_linux: "b7212083e3cd4a6708bd3a3a8ce1b729f43a4fb0a00daeaa474f97a9afb9bdc3"
   end
 
   # Yices: `autoconf` generates its configure (on macOS too: superenv's
