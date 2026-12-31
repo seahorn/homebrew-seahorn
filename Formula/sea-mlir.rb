@@ -90,6 +90,14 @@ class SeaMlir < Formula
 
   def install
     use_clang18
+    # 0.15.1 only (sea-mlir PR #429): check-sea on macOS. seavc-flags.py's
+    # 1 s probe timeout also hit its `exit 1` fake, slow to start under lit
+    if OS.mac?
+      inreplace "test/Tools/Inputs/seavc-flags.py", "sf.PROBE_TIMEOUT = 1\n", ""
+      inreplace "test/Tools/Inputs/seavc-flags.py",
+                "    try:\n        sf.no_fold(b)",
+                "    sf.PROBE_TIMEOUT = 1 if b == slow else 60\n    try:\n        sf.no_fold(b)"
+    end
     # Boost headers: lib/Support includes them without find_package (the
     # Docker builds have them in /usr/include)
     ENV.append "CXXFLAGS", "-isystem #{formula_opt_include("boost")}"
