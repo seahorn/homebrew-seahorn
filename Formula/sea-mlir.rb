@@ -16,6 +16,11 @@ class SeaMlir < Formula
     "MIT",
   ]
 
+  bottle do
+    root_url "https://github.com/seahorn/homebrew-seahorn/releases/download/sea-mlir-0.15.1"
+    sha256 cellar: :any, arm64_tahoe: "a47581480ae989b8266be34a1d95e0212ba1b6fca2c8db25ef7647a4242ca7af"
+  end
+
   # Yices: `autoconf` generates its configure (on macOS too: superenv's
   # PATH has only the dependencies' bin directories and /usr/bin)
   depends_on "autoconf" => :build
