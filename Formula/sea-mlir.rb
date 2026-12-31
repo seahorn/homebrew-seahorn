@@ -9,17 +9,17 @@ class SeaMlir < Formula
   # Release: the tag's tarball and its sha256. docker/release.py --homebrew
   # replaces url, sha256 and version with a local `git archive` tarball
   # (packaging/homebrew/README.md).
-  url "https://github.com/seahorn/sea-mlir/archive/refs/tags/v0.15.0.tar.gz"
-  sha256 "11b9f52e1e0c928c77feea135a3c8ebc33351a540d8a344ceacdfdd0262d4bb6"
+  url "https://github.com/seahorn/sea-mlir/archive/refs/tags/v0.15.1.tar.gz"
+  sha256 "c518d13329c9cdc65886bfeb851fe708434e87e309886f97e0e7ecead0788a4c"
   license all_of: [
     { "Apache-2.0" => { with: "LLVM-exception" } },
     "MIT",
   ]
 
   bottle do
-    root_url "https://github.com/seahorn/homebrew-seahorn/releases/download/sea-mlir-0.15.0"
-    sha256 cellar: :any, arm64_tahoe:  "e20c44bcf232b01dade810d4c641e54fce46a0e1f05ee87ba09e17b11eb981dd"
-    sha256 cellar: :any, x86_64_linux: "b7212083e3cd4a6708bd3a3a8ce1b729f43a4fb0a00daeaa474f97a9afb9bdc3"
+    root_url "https://github.com/seahorn/homebrew-seahorn/releases/download/sea-mlir-0.15.1"
+    sha256 cellar: :any, arm64_tahoe:  "a47581480ae989b8266be34a1d95e0212ba1b6fca2c8db25ef7647a4242ca7af"
+    sha256 cellar: :any, x86_64_linux: "7d12802118e6923699e48f81ae9ccf62cde9b089d1e039e2cddee1f0222965b7"
   end
 
   # Yices: `autoconf` generates its configure (on macOS too: superenv's
@@ -96,6 +96,14 @@ class SeaMlir < Formula
 
   def install
     use_clang18
+    # 0.15.1 only (sea-mlir PR #429): check-sea on macOS. seavc-flags.py's
+    # 1 s probe timeout also hit its `exit 1` fake, slow to start under lit
+    if OS.mac?
+      inreplace "test/Tools/Inputs/seavc-flags.py", "sf.PROBE_TIMEOUT = 1\n", ""
+      inreplace "test/Tools/Inputs/seavc-flags.py",
+                "    try:\n        sf.no_fold(b)",
+                "    sf.PROBE_TIMEOUT = 1 if b == slow else 60\n    try:\n        sf.no_fold(b)"
+    end
     # Boost headers: lib/Support includes them without find_package (the
     # Docker builds have them in /usr/include)
     ENV.append "CXXFLAGS", "-isystem #{formula_opt_include("boost")}"
